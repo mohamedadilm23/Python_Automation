@@ -5,7 +5,9 @@ from datetime import datetime
 import pytest
 from pytest_html import extras
 from selenium import webdriver
-from selenium.webdriver.chrome.service import Service
+from selenium.webdriver.chrome.service import Service as ChromeService
+from selenium.webdriver.firefox.service import Service as FirefoxService
+from selenium.webdriver.edge.service import Service as EdgeService
 
 driver = None  # Global for screenshot use
 
@@ -15,7 +17,7 @@ def pytest_addoption(parser):
     parser.addoption(
         "--browser_name",
         action="store",
-        default="chrome",
+        default="incognito",
         help="Browser: chrome/firefox/edge/incognito"
     )
 
@@ -26,18 +28,21 @@ def browserInstance(request):
     """Launch browser before each test."""
     global driver
     browser_name = request.config.getoption("--browser_name").lower().strip()
-    service_obj = Service()
 
     if browser_name == "chrome":
-        driver = webdriver.Chrome(service=service_obj)
+        driver = webdriver.Chrome(service=ChromeService())
+
     elif browser_name == "firefox":
-        driver = webdriver.Firefox(service=service_obj)
+        driver = webdriver.Firefox(service=FirefoxService())
+
     elif browser_name == "edge":
-        driver = webdriver.Edge(service=service_obj)
+        driver = webdriver.Edge(service=EdgeService())
+
     elif browser_name in ["incognito", "incognito tab"]:
         options = webdriver.ChromeOptions()
         options.add_argument("--incognito")
-        driver = webdriver.Chrome(service=service_obj, options=options)
+        driver = webdriver.Chrome(service=ChromeService(), options=options)
+
     else:
         raise ValueError(f"Unsupported browser: {browser_name}")
 
@@ -69,13 +74,13 @@ def pytest_runtest_makereport(item, call):
             file_path = os.path.join(screenshot_dir, file_name)
             driver_instance.save_screenshot(file_path)
 
-            # Log to console (emoji locally, plain text in Jenkins)
+            # Log to console
             if sys.stdout.encoding and sys.stdout.encoding.lower().startswith("utf"):
                 print(f"\n📸 Screenshot saved to: {file_path}")
             else:
                 print(f"\nScreenshot saved to: {file_path}")
 
-            # Relative path for HTML report so Jenkins can show it
+            # Relative path for HTML report
             html_report_path = getattr(item.config.option, "htmlpath", None)
             if html_report_path:
                 rel_path = os.path.relpath(file_path, os.path.dirname(html_report_path))
@@ -92,5 +97,5 @@ def _is_driver_alive(driver_instance):
     try:
         _ = driver_instance.title
         return True
-    except:
+    except Exception:
         return False

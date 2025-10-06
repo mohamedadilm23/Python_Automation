@@ -7,7 +7,7 @@ from pageobjects.shoppage import ShopPage
 # Load JSON test data
 # "pageobjects/e2e.json" this is file name
 
-test_datapath = "C:\\Users\\Adil\\PycharmProjects\\Python Testing\\pageobjects\\e2e.json"
+test_datapath = "C:\\Users\\DELL\\PycharmProjects\\Python_Automation\\pageobjects\\e2e.json"
 with open(test_datapath) as f:
     test_data = json.load(f)
     test_list = test_data["data"]
